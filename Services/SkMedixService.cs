@@ -1,25 +1,24 @@
-using System.Net;
+
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using MegaSkins.Services;
 
 namespace MegaSkins.Services;
 
-/// <summary>
-/// Resolves SKLauncher / SkMedix profiles by deriving the same offline-player UUID
-/// used by CustomSkinLoader's SkmedixAPI implementation.
-/// </summary>
-public sealed class SkMedixService : ISkinSource
+public class SkmedixService : ISkinSource
 {
-    private const string ProfileUrl = "https://sessionserver.skmedix.pl/profile/secure/";
-
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<SkMedixService> _logger;
+    private readonly ILogger<SkmedixService> _logger;
 
-    public string Name => "SKLauncher (SkMedix)";
+    private const string ProfileUrl =
+    "https://sessionserver.skmedix.pl/profile/secure/";
 
-    public SkMedixService(IHttpClientFactory httpClientFactory, ILogger<SkMedixService> logger)
+    public string Name => "SKMedix";
+
+    public SkmedixService(
+        IHttpClientFactory httpClientFactory,
+        ILogger<SkmedixService> logger)
     {
         _httpClientFactory = httpClientFactory;
         _logger = logger;
@@ -29,81 +28,101 @@ public sealed class SkMedixService : ISkinSource
         string username,
         CancellationToken cancellationToken = default)
     {
-        var offlineUuid = GetOfflineUuid(username);
-        var client = _httpClientFactory.CreateClient(HttpClients.SkMedix);
-        using var response = await client.GetAsync($"{ProfileUrl}{offlineUuid}.json", cancellationToken);
-
-        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent)
-            return null;
-
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogDebug("SkMedix returned {Status} for {Username}",
-                (int)response.StatusCode, username);
-            return null;
-        }
-
-        var json = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (string.IsNullOrWhiteSpace(json))
-            return null;
-
-        SkMedixProfile? profile;
         try
         {
-            profile = JsonSerializer.Deserialize<SkMedixProfile>(json);
+            // Same UUID algorithm as Java UUID.nameUUIDFromBytes().
+            var uuidBytes = MD5.HashData(
+                Encoding.UTF8.GetBytes("OfflinePlayer:" + username));
+
+            uuidBytes[6] = (byte)((uuidBytes[6] & 0x0F) | 0x30);
+            uuidBytes[8] = (byte)((uuidBytes[8] & 0x3F) | 0x80);
+
+            var uuid = new Guid(
+                uuidBytes, bigEndian: true).ToString("N");
+
+                // Fetch SKMedix profile.
+                var client = _httpClientFactory.CreateClient(
+                    HttpClients.Skmedix);
+
+                var profileResponse = await client.GetAsync(
+                    $"{ProfileUrl}{uuid}.json",
+                    cancellationToken);
+
+                if (!profileResponse.IsSuccessStatusCode)
+                    return null;
+
+            var json = await profileResponse.Content
+            .ReadAsStringAsync(cancellationToken);
+
+            var profile = JsonSerializer.Deserialize<MojangSessionProfile>(
+                json);
+
+            // Reference implementation uses properties[0].value.
+            var encodedValue = profile?.Properties?
+            .FirstOrDefault()?.Value;
+
+            if (string.IsNullOrWhiteSpace(encodedValue))
+                return null;
+
+            // Decode Base64.
+            var decodedJson = Encoding.UTF8.GetString(
+                Convert.FromBase64String(encodedValue));
+
+            var texturePayload =
+            JsonSerializer.Deserialize<MojangTexturePayload>(
+                decodedJson);
+
+            var skin = texturePayload?.Textures?.Skin;
+
+            if (string.IsNullOrWhiteSpace(skin?.Url))
+                return null;
+
+            if (!Uri.TryCreate(
+                skin.Url,
+                UriKind.Absolute,
+                out var skinUri))
+                return null;
+
+            // Only accept SKMedix texture URLs.
+            if (skinUri.Host != "textures.skmedix.pl")
+                return null;
+
+            _logger.LogInformation(
+                "Resolved SKMedix skin for {Username}: {Url}",
+                username,
+                skin.Url);
+
+            // Download the actual texture.
+            var textureClient = _httpClientFactory.CreateClient(
+                HttpClients.Textures);
+
+            var skinResponse = await textureClient.GetAsync(
+                skinUri,
+                cancellationToken);
+
+            if (!skinResponse.IsSuccessStatusCode)
+                return null;
+
+            var skinBytes = await skinResponse.Content
+            .ReadAsByteArrayAsync(cancellationToken);
+
+            var isSlim = skin.Metadata?.Model == "slim";
+
+            return new SkinContext(skinBytes, isSlim);
         }
-        catch (JsonException ex)
+        catch (OperationCanceledException)
+        when (cancellationToken.IsCancellationRequested)
         {
-            // The service may return an HTML 404 page for a profile that does not exist.
-            _logger.LogDebug(ex, "SkMedix returned an unreadable profile for {Username}", username);
-            return null;
+            throw;
         }
-
-        var skin = profile?.Textures?.Skin;
-        if (!Uri.TryCreate(skin?.Url, UriKind.Absolute, out var skinUri) ||
-            (skinUri.Scheme != Uri.UriSchemeHttps && skinUri.Scheme != Uri.UriSchemeHttp))
-            return null;
-
-        var textureClient = _httpClientFactory.CreateClient(HttpClients.Textures);
-        using var textureResponse = await textureClient.GetAsync(skinUri, cancellationToken);
-        if (!textureResponse.IsSuccessStatusCode)
+        catch (Exception ex)
         {
-            _logger.LogWarning("SkMedix texture download failed ({Status}) for {Username}: {Url}",
-                (int)textureResponse.StatusCode, username, skinUri);
+            _logger.LogWarning(
+                ex,
+                "SKMedix lookup failed for {Username}",
+                username);
+
             return null;
         }
-
-        var bytes = await textureResponse.Content.ReadAsByteArrayAsync(cancellationToken);
-        if (bytes.Length == 0)
-            return null;
-
-        return new SkinContext(bytes, skin?.Metadata?.Model == "slim");
-    }
-
-    /// <summary>
-    /// Java UUID.nameUUIDFromBytes("OfflinePlayer:" + username), rendered without dashes.
-    /// Java's implementation uses MD5, UUID version 3, and the RFC 4122 variant bits.
-    /// </summary>
-    internal static string GetOfflineUuid(string username)
-    {
-        var hash = MD5.HashData(Encoding.UTF8.GetBytes("OfflinePlayer:" + username));
-        hash[6] = (byte)((hash[6] & 0x0F) | 0x30);
-        hash[8] = (byte)((hash[8] & 0x3F) | 0x80);
-
-        var hex = Convert.ToHexString(hash).ToLowerInvariant();
-        return hex;
     }
 }
-
-public sealed class SkMedixProfile
-{
-    [JsonPropertyName("textures")]
-    public SkMedixTextures? Textures { get; set; }
-}
-
-public sealed class SkMedixTextures
-{
-    [JsonPropertyName("SKIN")]
-    public MojangTexture? Skin { get; set; }
-}
-
