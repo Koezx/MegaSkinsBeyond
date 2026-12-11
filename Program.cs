@@ -42,8 +42,8 @@ builder.Services.AddHttpClient(HttpClients.Textures, client =>
 
 // Order matters: the first source that answers wins.
 // Mojang is primary; Ely.by covers names that only exist there.
-builder.Services.AddSingleton<ISkinSource, MojangService>();
 builder.Services.AddSingleton<ISkinSource, ElyByService>();
+builder.Services.AddSingleton<ISkinSource, MojangService>();
 builder.Services.AddSingleton<ISkinSource, SkmedixService>();
 builder.Services.AddSingleton<ISkinSource, TLauncherService>();
 builder.Services.AddSingleton<ISkinService, SkinService>();
