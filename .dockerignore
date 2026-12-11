@@ -1,0 +1,16 @@
+# Build output from the host would otherwise be copied in by `COPY . ./` and
+# break `dotnet restore` inside the image (obj/ holds absolute host paths).
+bin/
+obj/
+
+# Local archives and VCS metadata
+*.tar
+.git/
+.gitignore
+.vs/
+.vscode/
+.idea/
+
+# Docs aren't needed to build
+README.md
+LICENSE

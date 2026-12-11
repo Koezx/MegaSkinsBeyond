@@ -1,0 +1,124 @@
+# MegaSkins
+
+A high-performance, Minotar-like skin API for Minecraft (Mojang) and `Ely.by` players, built with `.NET 9` and `SixLabors.ImageSharp`, with an embeddable 3D viewer.
+
+## Features
+
+- **Mojang First**: Looks the username up with Mojang (`api.mojang.com`, then `sessionserver.mojang.com`) and serves the player's real skin.
+- **Ely.by Fallback**: Names Mojang doesn't know are looked up in Ely.by's skin system, so Ely.by-only players still render.
+- **Smart Rendering**:
+  - **Avatar**: 2D Face + Hat layer.
+  - **Bust**: Head & Shoulders view with armor layer.
+  - **Full Body**: Front and Back views of the complete skin.
+- **3D Viewer**: An interactive, animated 3D model you can embed with an iframe (powered by [skinview3d](https://github.com/bs-community/skinview3d)).
+- **Slim Skin Support**: Automatically detects and correctly renders "Alex" (slim/3px arm) models from whichever source answered.
+- **Dynamic Favicons**: Browser tabs show the avatar of the user being viewed via smart headers and routing.
+- **Performance**: In-memory caching for skin data to reduce external API calls.
+
+## Prerequisites
+
+- .NET 9 SDK
+- AspNet Runtime 9
+
+## Running
+
+1. Restore dependencies:
+   ```bash
+   dotnet restore
+   ```
+
+2. Run the application:
+   ```bash
+   dotnet run
+   ```
+
+3. Open `http://localhost:5000` in your browser.
+
+### Docker
+
+```bash
+docker build -t megaskins .
+docker run -d -p 8080:8080 megaskins
+```
+
+The container listens on port `8080` and runs as a non-root user.
+
+## API Endpoints
+
+Image endpoints take an optional `size` (min 8, max 512). It defaults to 64 for avatars and 100 for busts and bodies.
+
+### Avatar
+```
+GET /avatar/{username}?size={pixels}
+GET /{username}/{size}
+GET /{username}/{size}.png
+```
+Returns the standard face view (8x8 head + hat).
+
+### Bust
+```
+GET /bust/{username}?size={pixels}
+GET /bust/{username}/{size}
+GET /bust/{username}/{size}.png
+```
+Returns a head and shoulders render, including the second layer.
+
+### Body (Front)
+```
+GET /body/{username}?size={pixels}
+GET /body/{username}/{size}
+GET /body/{username}/{size}.png
+```
+Returns the full body front view.
+
+### Body (Back)
+```
+GET /body/back/{username}?size={pixels}
+GET /body/back/{username}/{size}
+GET /body/back/{username}/{size}.png
+```
+Returns the full body back view.
+
+### 3D Viewer
+```
+GET /3d/{username}
+GET /3d/{username}?animation=run&rotate=false&bg=transparent
+```
+Returns an interactive 3D viewer page. Drag to rotate, scroll to zoom.
+
+| Query | Values | Default |
+|---|---|---|
+| `animation` | `walk`, `run`, `idle`, `wave`, `fly`, `crouch`, `none` | `walk` |
+| `rotate` | `false` stops auto-rotation | on |
+| `bg` | `transparent`, or an `RRGGBB` hex colour | `0f172a` |
+
+Embed it anywhere:
+```html
+<iframe src="https://your-host/3d/MegalodonUwU?bg=transparent" width="300" height="400" style="border:0"></iframe>
+```
+
+### Raw Skin
+```
+GET /skin/{username}
+GET /download/{username}
+```
+Returns the unmodified skin texture. `/download/` forces a file download. `/skin/` also sends an `X-Skin-Model: slim | classic` header.
+
+## Project Structure
+
+- `Controllers/`:
+  - `AvatarController.cs`: Handles image generation endpoints.
+  - `ViewerController.cs`: Serves the embeddable 3D viewer.
+  - `HomeController.cs`: Serves the index page and handles favicon logic.
+- `Services/`:
+  - `SkinService.cs`: Tries each source in order, caches hits and misses, and serves the default skin.
+  - `MojangService.cs`: Username -> UUID -> texture lookup against Mojang (primary source).
+  - `ElyByService.cs`: Fetches skin textures and metadata from Ely.by (fallback source).
+  - `ImageProcessingService.cs`: Handles cropping, resizing, and compositing using ImageSharp.
+- `Program.cs`: Application entry point and dependency injection configuration.
+
+## Credits
+
+MegaSkins started as a fork of [Elytar](https://github.com/xxanqw/Elytar) by Іван Потієнко, released under the MIT License. The 3D viewer uses [skinview3d](https://github.com/bs-community/skinview3d) (MIT).
+
+Not affiliated with Ely.by, Minecraft, Mojang, or Microsoft.
