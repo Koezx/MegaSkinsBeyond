@@ -26,9 +26,11 @@ builder.Services.AddHttpClient(HttpClients.TLauncher, client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
 });
 
-builder.Services.AddHttpClient(HttpClients.SkMedix, client =>
+builder.Services.AddHttpClient(HttpClients.Skmedix, client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(10);
+    client.Timeout = TimeSpan.FromSeconds(15);
+
+    client.DefaultRequestHeaders.UserAgent.Clear();
     client.DefaultRequestHeaders.UserAgent.ParseAdd("sklauncher/3.2");
 });
 
