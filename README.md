@@ -65,6 +65,14 @@ GET /bust/{username}/{size}.png
 ```
 Returns a head and shoulders render, including the second layer.
 
+### 3D Profile Picture
+```
+GET /3dpfp/{username}?size={pixels}
+GET /3dpfp/{username}/{size}
+GET /3dpfp/{username}/{size}.png
+```
+Returns a big-head 3D bust as a transparent PNG, rendered from a fixed camera angle (default 256px). Supports `?model=slim|classic`. Renderer ported from [tinybrickboy/mcskin-api](https://github.com/tinybrickboy/mcskin-api) (MIT).
+
 ### Body (Front)
 ```
 GET /body/{username}?size={pixels}
