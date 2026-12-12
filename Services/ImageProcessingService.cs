@@ -39,6 +39,11 @@ public class ImageProcessingService : IImageProcessingService
         return BuildBody(skin, size, false, isSlim);
     }
 
+    public Image<Rgba32> Get3DAvatar(Image<Rgba32> skin, int size, bool isSlim)
+    {
+        return Tiny3DRenderer.Render(skin, size, isSlim);
+    }
+
     public Image<Rgba32> GetBust(Image<Rgba32> skin, int size, bool isSlim)
     {
         using var fullBody = GetSkinFront(skin, 160, isSlim); // Render at higher res first

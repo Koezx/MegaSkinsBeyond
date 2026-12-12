@@ -108,6 +108,19 @@ public class AvatarController : ControllerBase
         return File(skinBytes, "image/png", $"{username}.png");
     }
 
+    [HttpGet("3dpfp/{username}")]
+    public async Task<IActionResult> Get3DAvatar(string username, [FromQuery] int size = 256, [FromQuery] string? model = null)
+    {
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.Get3DAvatar(img, s, isSlim));
+    }
+
+    [HttpGet("3dpfp/{username}/{size}")]
+    [HttpGet("3dpfp/{username}/{size}.png")]
+    public async Task<IActionResult> Get3DAvatarRoute(string username, int size, [FromQuery] string? model = null)
+    {
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.Get3DAvatar(img, s, isSlim));
+    }
+
     [HttpGet("bust/{username}")]
     public async Task<IActionResult> GetBust(string username, [FromQuery] int size = 100, [FromQuery] string? model = null)
     {
