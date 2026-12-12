@@ -12,6 +12,9 @@ public class AvatarController : ControllerBase
     private readonly ISkinService _skinService;
     private readonly IImageProcessingService _imageProcessingService;
 
+    /// <summary>Optional <c>?priority=</c> source order, e.g. 213 tries Ely.by, then Mojang, then TLauncher.</summary>
+    private string? Priority => Request.Query["priority"].FirstOrDefault();
+
     private const string UsernamePattern = @"^[\p{L}0-9\-_.!$%^&*()\[\]:;]+$";
 
     public AvatarController(ISkinService skinService, IImageProcessingService imageProcessingService)
@@ -39,6 +42,9 @@ public class AvatarController : ControllerBase
     {
         if (!IsValidUsername(username))
             return BadRequest("Invalid username.");
+
+        if (!_skinService.TryParsePriority(Priority))
+            return BadRequest("Invalid priority. Use distinct digits: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix (e.g. ?priority=213).");
 
         if (size < 8 || size > 512)
             return BadRequest("Size must be between 8 and 512.");
@@ -85,12 +91,16 @@ public class AvatarController : ControllerBase
         if (!IsValidUsername(username))
             return BadRequest("Invalid username.");
 
-        var context = await _skinService.GetSkinContextAsync(username, HttpContext.RequestAborted);
+        if (!_skinService.TryParsePriority(Priority))
+            return BadRequest("Invalid priority. Use distinct digits: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix (e.g. ?priority=213).");
+
+        var context = await _skinService.GetSkinContextAsync(username, Priority, HttpContext.RequestAborted);
         var skinBytes = context?.SkinBytes ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
         if (skinBytes == null)
             return NotFound("Could not retrieve a default skin.");
 
         // Lets clients such as the 3D viewer pick the right arm width instead of guessing from pixels.
+        Response.Headers.CacheControl = "public, max-age=300";
         Response.Headers["X-Skin-Model"] = context?.IsSlim == true ? "slim" : "classic";
         return File(skinBytes, "image/png");
     }
@@ -100,6 +110,9 @@ public class AvatarController : ControllerBase
     {
         if (!IsValidUsername(username))
             return BadRequest("Invalid username.");
+
+        if (!_skinService.TryParsePriority(Priority))
+            return BadRequest("Invalid priority. Use distinct digits: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix (e.g. ?priority=213).");
 
         var skinBytes = await ResolveSkinBytesAsync(username);
         if (skinBytes == null)
@@ -139,10 +152,13 @@ public class AvatarController : ControllerBase
         if (!IsValidUsername(username))
             return BadRequest("Invalid username.");
 
+        if (!_skinService.TryParsePriority(Priority))
+            return BadRequest("Invalid priority. Use distinct digits: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix (e.g. ?priority=213).");
+
         if (size < 8 || size > 512)
             return BadRequest("Size must be between 8 and 512.");
 
-        var context = await _skinService.GetSkinContextAsync(username, HttpContext.RequestAborted);
+        var context = await _skinService.GetSkinContextAsync(username, Priority, HttpContext.RequestAborted);
         var skinBytes = context?.SkinBytes ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
 
         if (skinBytes == null)
@@ -161,7 +177,7 @@ public class AvatarController : ControllerBase
     /// <summary>Resolves the player's skin, falling back to the default skin when no source knows the name.</summary>
     private async Task<byte[]?> ResolveSkinBytesAsync(string username)
     {
-        return await _skinService.GetSkinAsync(username, HttpContext.RequestAborted)
+        return await _skinService.GetSkinAsync(username, Priority, HttpContext.RequestAborted)
                ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
     }
 
@@ -177,7 +193,8 @@ public class AvatarController : ControllerBase
         await image.SaveAsPngAsync(ms);
         ms.Position = 0;
 
-        var imageUrl = $"{Request.Scheme}://{Request.Host}/avatar/{username}?size=64";
+        Response.Headers.CacheControl = "public, max-age=300";
+        var imageUrl = $"{Request.Scheme}://{Request.Host}/avatar/{Uri.EscapeDataString(username)}?size=64";
         Response.Headers["Link"] = $"<{imageUrl}>; rel=\"icon\"; type=\"image/png\"";
 
         return File(ms, "image/png");

@@ -6,7 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddMemoryCache();
 
-const string UserAgent = "MegaSkins/1.0 (+https://github.com/Megalodon-sharky/MegaSkins)";
+const string UserAgent = "MegaSkins/1.0 (+https://github.com/sepkko/MegaSkinsBeyond)";
 
 builder.Services.AddHttpClient(HttpClients.ElyBy, client =>
 {
@@ -41,12 +41,13 @@ builder.Services.AddHttpClient(HttpClients.Textures, client =>
     client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
 });
 
-// Order matters: the first source that answers wins.
-// Mojang is primary; Ely.by covers names that only exist there.
+// Registration order is the default priority: the first source that answers wins.
+// Mojang is primary, so premium players get their real skin; the others cover names only they know.
+// Callers can reorder per request with ?priority= (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix).
+builder.Services.AddSingleton<ISkinSource, MojangService>();
 builder.Services.AddSingleton<ISkinSource, ElyByService>();
 builder.Services.AddSingleton<ISkinSource, SkmedixService>();
 builder.Services.AddSingleton<ISkinSource, TLauncherService>();
-builder.Services.AddSingleton<ISkinSource, MojangService>();
 builder.Services.AddSingleton<ISkinService, SkinService>();
 
 builder.Services.AddScoped<IImageProcessingService, ImageProcessingService>();

@@ -47,6 +47,10 @@ The container listens on port `8080` and runs as a non-root user.
 
 Body, back and bust endpoints also take `?model=slim|classic` to override the detected arm model (default: source metadata, then pixel detection).
 
+All image and skin endpoints, and the 3D viewer, take `?priority=` to choose which skin source is tried first. Each digit is a source: `1` Mojang, `2` Ely.by, `3` TLauncher, `4` SKMedix. `?priority=213` tries Ely.by, then Mojang, then TLauncher, and sources you leave out are still used afterwards as fallbacks in the default order. The default is Mojang, Ely.by, SKMedix, TLauncher. Repeated or unknown digits return 400.
+
+Image endpoints send `Cache-Control: public, max-age=300`.
+
 Image endpoints take an optional `size` (min 8, max 512). It defaults to 64 for avatars and 100 for busts and bodies.
 
 ### Avatar
