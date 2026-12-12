@@ -51,7 +51,7 @@ All image and skin endpoints, and the 3D viewer, take `?priority=` to choose whi
 
 Image endpoints send `Cache-Control: public, max-age=300` and an `ETag`; a matching `If-None-Match` gets `304`. Finished renders are also kept in memory for 5 minutes (64 MB cap), so repeat requests skip the render.
 
-`?default=404` on any image or skin endpoint returns 404 for unknown players instead of the default skin.
+Unknown players get the default Steve skin (bundled, so it never depends on another service). `?default=404` on any image or skin endpoint returns 404 for unknown players instead.
 
 `GET /health` returns `{"status":"ok"}` for health checks.
 
