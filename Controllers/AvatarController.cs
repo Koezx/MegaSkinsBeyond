@@ -54,29 +54,29 @@ public class AvatarController : ControllerBase
     }
 
     [HttpGet("body/{username}")]
-    public async Task<IActionResult> GetBodyFront(string username, [FromQuery] int size = 100)
+    public async Task<IActionResult> GetBodyFront(string username, [FromQuery] int size = 100, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, (img, s, isSlim) => _imageProcessingService.GetSkinFront(img, s, isSlim));
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.GetSkinFront(img, s, isSlim));
     }
 
     [HttpGet("body/{username}/{size}")]
     [HttpGet("body/{username}/{size}.png")]
-    public async Task<IActionResult> GetBodyFrontRoute(string username, int size)
+    public async Task<IActionResult> GetBodyFrontRoute(string username, int size, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, (img, s, isSlim) => _imageProcessingService.GetSkinFront(img, s, isSlim));
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.GetSkinFront(img, s, isSlim));
     }
 
     [HttpGet("body/back/{username}")]
-    public async Task<IActionResult> GetBodyBack(string username, [FromQuery] int size = 100)
+    public async Task<IActionResult> GetBodyBack(string username, [FromQuery] int size = 100, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, (img, s, isSlim) => _imageProcessingService.GetSkinBack(img, s, isSlim));
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.GetSkinBack(img, s, isSlim));
     }
 
     [HttpGet("body/back/{username}/{size}")]
     [HttpGet("body/back/{username}/{size}.png")]
-    public async Task<IActionResult> GetBodyBackRoute(string username, int size)
+    public async Task<IActionResult> GetBodyBackRoute(string username, int size, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, (img, s, isSlim) => _imageProcessingService.GetSkinBack(img, s, isSlim));
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.GetSkinBack(img, s, isSlim));
     }
 
     [HttpGet("skin/{username}")]
@@ -109,19 +109,19 @@ public class AvatarController : ControllerBase
     }
 
     [HttpGet("bust/{username}")]
-    public async Task<IActionResult> GetBust(string username, [FromQuery] int size = 100)
+    public async Task<IActionResult> GetBust(string username, [FromQuery] int size = 100, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, (img, s, isSlim) => _imageProcessingService.GetBust(img, s, isSlim));
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.GetBust(img, s, isSlim));
     }
 
     [HttpGet("bust/{username}/{size}")]
     [HttpGet("bust/{username}/{size}.png")]
-    public async Task<IActionResult> GetBustRoute(string username, int size)
+    public async Task<IActionResult> GetBustRoute(string username, int size, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, (img, s, isSlim) => _imageProcessingService.GetBust(img, s, isSlim));
+        return await RenderSkin(username, size, model, (img, s, isSlim) => _imageProcessingService.GetBust(img, s, isSlim));
     }
 
-    private async Task<IActionResult> RenderSkin(string username, int size, Func<Image<Rgba32>, int, bool, Image<Rgba32>> renderFunc)
+    private async Task<IActionResult> RenderSkin(string username, int size, string? model, Func<Image<Rgba32>, int, bool, Image<Rgba32>> renderFunc)
     {
         if (!IsValidUsername(username))
             return BadRequest("Invalid username.");
@@ -131,12 +131,15 @@ public class AvatarController : ControllerBase
 
         var context = await _skinService.GetSkinContextAsync(username, HttpContext.RequestAborted);
         var skinBytes = context?.SkinBytes ?? await _skinService.GetDefaultSkinAsync(HttpContext.RequestAborted);
-        var isSlim = context?.IsSlim ?? false;
 
         if (skinBytes == null)
             return NotFound("Could not retrieve a default skin.");
 
         using var skinImage = Image.Load<Rgba32>(skinBytes);
+
+        // ?model=slim|classic wins, then the source's metadata, then the texture itself.
+        var isSlim = SkinModelDetector.ParseOverride(model)
+                     ?? ((context?.IsSlim ?? false) || SkinModelDetector.LooksSlim(skinImage));
         using var resultImage = renderFunc(skinImage, size, isSlim);
 
         return await PngResult(resultImage, username);

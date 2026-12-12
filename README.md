@@ -45,6 +45,8 @@ The container listens on port `8080` and runs as a non-root user.
 
 ## API Endpoints
 
+Body, back and bust endpoints also take `?model=slim|classic` to override the detected arm model (default: source metadata, then pixel detection).
+
 Image endpoints take an optional `size` (min 8, max 512). It defaults to 64 for avatars and 100 for busts and bodies.
 
 ### Avatar
