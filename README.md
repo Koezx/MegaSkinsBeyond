@@ -1,11 +1,10 @@
 # MegaSkins
 
-A high-performance, Minotar-like skin API for Minecraft (Mojang) and `Ely.by` players, built with `.NET 9` and `SixLabors.ImageSharp`, with an embeddable 3D viewer.
+A high-performance, Minotar-like skin API for Minecraft players, built with `.NET 9` and `SixLabors.ImageSharp`, with an embeddable 3D viewer.
 
 ## Features
 
-- **Mojang First**: Looks the username up with Mojang (`api.mojang.com`, then `sessionserver.mojang.com`) and serves the player's real skin.
-- **Ely.by Fallback**: Names Mojang doesn't know are looked up in Ely.by's skin system, so Ely.by-only players still render.
+- **Multiple Skin Sources**: Tries Mojang first, then Ely.by, SKMedix, and TLauncher by default, so players with skins available from those providers can render. Use `?priority=` to change the order for a request.
 - **Smart Rendering**:
   - **Avatar**: 2D Face + Hat layer.
   - **Bust**: Head & Shoulders view with armor layer.
@@ -133,9 +132,9 @@ Returns the unmodified skin texture. `/download/` forces a file download. `/skin
   - `ViewerController.cs`: Serves the embeddable 3D viewer.
   - `HomeController.cs`: Serves the index page and handles favicon logic.
 - `Services/`:
-  - `SkinService.cs`: Tries each source in order, caches hits and misses, and serves the default skin.
-  - `MojangService.cs`: Username -> UUID -> texture lookup against Mojang (primary source).
-  - `ElyByService.cs`: Fetches skin textures and metadata from Ely.by (fallback source).
+  - `SkinService.cs`: Tries the configured sources in order, caches hits and misses, and serves the bundled default skin.
+  - `MojangService.cs`: Username -> UUID -> texture lookup against Mojang (default first).
+  - `ElyByService.cs`, `SkMedixService.cs`, `TLauncherService.cs`: Fetch skins and model metadata from the fallback providers.
   - `ImageProcessingService.cs`: Handles cropping, resizing, and compositing using ImageSharp.
 - `Program.cs`: Application entry point and dependency injection configuration.
 
