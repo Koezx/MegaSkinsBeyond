@@ -483,13 +483,14 @@ public class HomeController : ControllerBase
             <div class=""endpoint-card"" style=""display: block;"">
                 <div class=""endpoint-info"">
                     <h2>URL Parameters</h2>
-                    <p class=""endpoint-desc"">Add these to the query string of any endpoint. Parameters that an endpoint doesn't use are ignored.</p>
+                    <p class=""endpoint-desc"">Add these to the query string of any endpoint. Parameters that an endpoint doesn't use are ignored. Responses carry an <code>ETag</code> and are rate limited to 120 requests per minute per IP (HTTP 429); <code>/health</code> is a health check.</p>
                     <table class=""params"">
                         <thead><tr><th>Parameter</th><th>Values</th><th>Applies to</th></tr></thead>
                         <tbody>
                             <tr><td><code>size</code></td><td>8 to 512 pixels. Defaults: 64 avatar, 100 bust and body, 256 3dpfp.</td><td>Avatar, bust, body, 3dpfp</td></tr>
                             <tr><td><code>model</code></td><td><code>slim</code> or <code>classic</code>. Forces the arm model; by default it comes from the skin source, then from the texture.</td><td>Bust, body, 3dpfp</td></tr>
                             <tr><td><code>priority</code></td><td>Source order as digits: <code>1</code> Mojang, <code>2</code> Ely.by, <code>3</code> TLauncher, <code>4</code> SKMedix. <code>?priority=213</code> tries Ely.by, then Mojang, then TLauncher. Sources you leave out still run afterwards as fallbacks. Default is Mojang first. Repeated or unknown digits return 400.</td><td>Every endpoint, including the 3D viewer</td></tr>
+                            <tr><td><code>default</code></td><td><code>404</code> returns 404 for unknown players instead of the default skin.</td><td>Every endpoint except the 3D viewer</td></tr>
                             <tr><td><code>animation</code></td><td><code>walk</code> (default), <code>run</code>, <code>idle</code>, <code>wave</code>, <code>fly</code>, <code>crouch</code>, <code>none</code></td><td>3D viewer</td></tr>
                             <tr><td><code>rotate</code></td><td><code>false</code> stops auto-rotation</td><td>3D viewer</td></tr>
                             <tr><td><code>bg</code></td><td><code>transparent</code> or an <code>RRGGBB</code> hex colour</td><td>3D viewer</td></tr>
