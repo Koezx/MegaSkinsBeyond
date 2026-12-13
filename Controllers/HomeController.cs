@@ -559,8 +559,9 @@ public class HomeController : ControllerBase
                         <input type=""number"" id=""pg-size"" value=""180"" min=""8"" max=""512"">
                     </div>
                     <div class=""control-group"">
-                        <label for=""pg-priority"">Priority (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix)</label>
+                        <label for=""pg-priority"">Priority</label>
                         <input type=""text"" id=""pg-priority"" value="""" placeholder=""e.g. 213"" maxlength=""4"" inputmode=""numeric"">
+                        <small style=""color: var(--text-secondary); font-size: 0.75rem;"">1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix</small>
                     </div>
                     <div class=""control-group"">
                         <label for=""pg-x"">Offset X (px)</label>
