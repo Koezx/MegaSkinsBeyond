@@ -90,6 +90,43 @@ public class AvatarController : ControllerBase
         return true;
     }
 
+    private static bool? ParseFlag(string? raw) => string.IsNullOrEmpty(raw) ? null
+        : raw.ToLowerInvariant() switch { "0" or "false" or "off" or "no" or "none" => false, _ => true };
+
+    /// <summary>
+    /// Reads layer toggles <c>?hat= ?jacket= ?sleeves= ?pants=</c> (plus <c>lsleeve rsleeve lpants rpants</c>; 0/false/off hides)
+    /// and <c>?aa=</c> / <c>?antialias=</c> (off or 0 disables, 1 to 4 sets the supersampling level, default 3).
+    /// </summary>
+    private bool TryGetOptions(out Tiny3DRenderer.Options options, out string error)
+    {
+        error = "";
+        bool Flag(string name, bool fallback) => ParseFlag(Request.Query[name].FirstOrDefault()) ?? fallback;
+        var sleeves = Flag("sleeves", true);
+        var pants = Flag("pants", true);
+
+        var aa = 3;
+        var raw = Request.Query["aa"].FirstOrDefault() ?? Request.Query["antialias"].FirstOrDefault();
+        if (!string.IsNullOrEmpty(raw))
+        {
+            var lower = raw.ToLowerInvariant();
+            if (lower is "off" or "false" or "no" or "none" or "0") aa = 1;
+            else if (lower is "on" or "true" or "yes") aa = 3;
+            else if (!int.TryParse(raw, out aa) || aa < 1 || aa > 4)
+            {
+                error = "Invalid aa. Use off, on, or a level from 1 to 4.";
+                options = default;
+                return false;
+            }
+        }
+
+        options = new Tiny3DRenderer.Options(
+            Hat: Flag("hat", true), Jacket: Flag("jacket", true),
+            LeftSleeve: Flag("lsleeve", sleeves), RightSleeve: Flag("rsleeve", sleeves),
+            LeftPants: Flag("lpants", pants), RightPants: Flag("rpants", pants),
+            Antialias: aa);
+        return true;
+    }
+
     private const string UsernamePattern = @"^[\p{L}0-9\-_.!$%^&*()\[\]:;]+$";
 
     public AvatarController(ISkinService skinService, IImageProcessingService imageProcessingService, RenderCache renderCache)
@@ -210,27 +247,53 @@ public class AvatarController : ControllerBase
     [HttpGet("3dpfp/{username}")]
     public async Task<IActionResult> Get3DAvatar(string username, [FromQuery] int size = 256, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, model, (img, s, isSlim, view) => _imageProcessingService.Get3DAvatar(img, s, isSlim, view), smooth: true, angled: true);
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.Get3DAvatar(img, s, isSlim, view, o), smooth: true, angled: true);
     }
 
     [HttpGet("3dpfp/{username}/{size}")]
     [HttpGet("3dpfp/{username}/{size}.png")]
     public async Task<IActionResult> Get3DAvatarRoute(string username, int size, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, model, (img, s, isSlim, view) => _imageProcessingService.Get3DAvatar(img, s, isSlim, view), smooth: true, angled: true);
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.Get3DAvatar(img, s, isSlim, view, o), smooth: true, angled: true);
     }
 
     [HttpGet("isohead/{username}")]
     public async Task<IActionResult> GetIsometricHead(string username, [FromQuery] int size = 256, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, model, (img, s, isSlim, view) => _imageProcessingService.GetIsometricHead(img, s, isSlim, view), smooth: true, angled: true);
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.GetIsometricHead(img, s, isSlim, view, o), smooth: true, angled: true);
     }
 
     [HttpGet("isohead/{username}/{size}")]
     [HttpGet("isohead/{username}/{size}.png")]
     public async Task<IActionResult> GetIsometricHeadRoute(string username, int size, [FromQuery] string? model = null)
     {
-        return await RenderSkin(username, size, model, (img, s, isSlim, view) => _imageProcessingService.GetIsometricHead(img, s, isSlim, view), smooth: true, angled: true);
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.GetIsometricHead(img, s, isSlim, view, o), smooth: true, angled: true);
+    }
+
+    [HttpGet("isobust/{username}")]
+    public async Task<IActionResult> GetIsometricBust(string username, [FromQuery] int size = 256, [FromQuery] string? model = null)
+    {
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.GetIsometricBust(img, s, isSlim, view, o), smooth: true, angled: true);
+    }
+
+    [HttpGet("isobust/{username}/{size}")]
+    [HttpGet("isobust/{username}/{size}.png")]
+    public async Task<IActionResult> GetIsometricBustRoute(string username, int size, [FromQuery] string? model = null)
+    {
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.GetIsometricBust(img, s, isSlim, view, o), smooth: true, angled: true);
+    }
+
+    [HttpGet("isobody/{username}")]
+    public async Task<IActionResult> GetIsometricBody(string username, [FromQuery] int size = 256, [FromQuery] string? model = null)
+    {
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.GetIsometricBody(img, s, isSlim, view, o), smooth: true, angled: true);
+    }
+
+    [HttpGet("isobody/{username}/{size}")]
+    [HttpGet("isobody/{username}/{size}.png")]
+    public async Task<IActionResult> GetIsometricBodyRoute(string username, int size, [FromQuery] string? model = null)
+    {
+        return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.GetIsometricBody(img, s, isSlim, view, o), smooth: true, angled: true);
     }
 
     [HttpGet("pfp/{username}")]
@@ -260,9 +323,9 @@ public class AvatarController : ControllerBase
     }
 
     private Task<IActionResult> RenderSkin(string username, int size, string? model, Func<Image<Rgba32>, int, bool, Image<Rgba32>> renderFunc, bool smooth = false) =>
-        RenderSkin(username, size, model, (img, s, slim, _) => renderFunc(img, s, slim), smooth, angled: false);
+        RenderSkin(username, size, model, (img, s, slim, _, _) => renderFunc(img, s, slim), smooth, angled: false);
 
-    private async Task<IActionResult> RenderSkin(string username, int size, string? model, Func<Image<Rgba32>, int, bool, Tiny3DRenderer.View, Image<Rgba32>> renderFunc, bool smooth, bool angled)
+    private async Task<IActionResult> RenderSkin(string username, int size, string? model, Func<Image<Rgba32>, int, bool, Tiny3DRenderer.View, Tiny3DRenderer.Options, Image<Rgba32>> renderFunc, bool smooth, bool angled)
     {
         if (!IsValidUsername(username))
             return BadRequest("Invalid username.");
@@ -279,6 +342,10 @@ public class AvatarController : ControllerBase
         var view = default(Tiny3DRenderer.View);
         if (angled && !TryGetView(out view, out var viewError))
             return BadRequest(viewError);
+
+        var options = new Tiny3DRenderer.Options();
+        if (angled && !TryGetOptions(out options, out var optError))
+            return BadRequest(optError);
 
         if (TryCached(username) is { } hit)
             return hit;
@@ -300,7 +367,7 @@ public class AvatarController : ControllerBase
 
         // The 3D render is smooth, so zooming in re-renders bigger instead of stretching a small image.
         var renderSize = smooth && scale > 1 ? (int)Math.Min(2048, Math.Ceiling(size * scale)) : size;
-        using var resultImage = renderFunc(skinImage, renderSize, isSlim, view);
+        using var resultImage = renderFunc(skinImage, renderSize, isSlim, view, options);
 
         // Flat renders keep their own canvas; the 3D render's canvas is the requested size (minimum 64).
         var canvas = smooth ? Math.Max(size, 64) : 0;
