@@ -29,9 +29,14 @@ public class ImageProcessingService : IImageProcessingService
         return BuildBody(skin, size, false, isSlim);
     }
 
-    public Image<Rgba32> Get3DAvatar(Image<Rgba32> skin, int size, bool isSlim)
+    public Image<Rgba32> Get3DAvatar(Image<Rgba32> skin, int size, bool isSlim, Tiny3DRenderer.View view = default)
     {
-        return Tiny3DRenderer.Render(skin, size, isSlim);
+        return Tiny3DRenderer.Render(skin, size, isSlim, view);
+    }
+
+    public Image<Rgba32> GetIsometricHead(Image<Rgba32> skin, int size, bool isSlim, Tiny3DRenderer.View view = default)
+    {
+        return Tiny3DRenderer.RenderIsometricHead(skin, size, isSlim, view);
     }
 
     public Image<Rgba32> Reframe(Image<Rgba32> src, int canvasW, int canvasH, float scale, int dx, int dy, bool smooth)

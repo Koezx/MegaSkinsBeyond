@@ -84,6 +84,14 @@ GET /3dpfp/{username}/{size}.png
 ```
 Returns a big-head 3D bust as a transparent PNG, rendered from a fixed camera angle (default 256px). Supports `?model=slim|classic`. Renderer ported from [tinybrickboy/mcskin-api](https://github.com/tinybrickboy/mcskin-api) (MIT).
 
+### Isometric Head
+```
+GET /isohead/{username}?size={pixels}&yaw=-45&pitch=35.264
+GET /isohead/{username}/{size}
+GET /isohead/{username}/{size}.png
+```
+Returns the head (with hat layer) as an isometric cube on a transparent PNG, using an orthographic camera (default 256px). `?yaw=` (-360 to 360) and `?pitch=` (-90 to 90) rotate the camera in degrees; the defaults are -45 and 35.264. `/3dpfp` takes the same `yaw` and `pitch` (defaults -38 and 33). Out-of-range values return 400.
+
 ### Body (Front)
 ```
 GET /body/{username}?size={pixels}

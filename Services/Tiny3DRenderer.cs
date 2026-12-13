@@ -17,7 +17,20 @@ public static class Tiny3DRenderer
     private static readonly double[] Target = { 0, 9.5, 0 };
     private const double Radius = 14.0;
 
-    public static Image<Rgba32> Render(Image<Rgba32> skin, int size, bool slim)
+    /// <summary>Camera angles in degrees: yaw turns around the character, pitch looks down (+) or up (-).</summary>
+    public readonly record struct View(double? Yaw = null, double? Pitch = null);
+
+    private const double IsoElev = 35.264, IsoAzim = -45; // true isometric: atan(1/sqrt 2)
+
+    /// <summary>Big-head bust, perspective camera (default angle is fixed; <paramref name="view"/> overrides it).</summary>
+    public static Image<Rgba32> Render(Image<Rgba32> skin, int size, bool slim, View view = default) =>
+        RenderCore(skin, size, slim, view.Yaw ?? CamAzim, view.Pitch ?? CamElev, isometric: false);
+
+    /// <summary>Head only, orthographic camera. Defaults to the classic isometric angle.</summary>
+    public static Image<Rgba32> RenderIsometricHead(Image<Rgba32> skin, int size, bool slim, View view = default) =>
+        RenderCore(skin, size, slim, view.Yaw ?? IsoAzim, view.Pitch ?? IsoElev, isometric: true);
+
+    private static Image<Rgba32> RenderCore(Image<Rgba32> skin, int size, bool slim, double camAzim, double camElev, bool isometric)
     {
         var outSize = Math.Clamp(size, 64, 2048);
         int ss = Supersample, w = outSize * ss, h = outSize * ss;
@@ -25,20 +38,22 @@ public static class Tiny3DRenderer
         var tex = new Texture(skin);
         var legacy = skin.Height <= 32;
         var opaqueHat = HatFullyOpaque(skin);
-        var parts = BuildParts(slim, legacy, opaqueHat);
+        var parts = isometric ? BuildHeadParts(opaqueHat) : BuildParts(slim, legacy, opaqueHat);
 
-        var elev = Deg(CamElev);
-        var azim = Deg(CamAzim);
+        var elev = Deg(camElev);
+        var azim = Deg(camAzim);
         var fov = Deg(CamFov);
-        var dist = Radius / Math.Sin(fov / 2) * 1.05;
+        var target = isometric ? new double[] { 0, 0, 0 } : Target;
+        var dist = isometric ? 60 : Radius / Math.Sin(fov / 2) * 1.05;
         var eye = new[]
         {
-            Target[0] + dist * Math.Cos(elev) * Math.Sin(azim),
-            Target[1] + dist * Math.Sin(elev),
-            Target[2] + dist * Math.Cos(elev) * Math.Cos(azim)
+            target[0] + dist * Math.Cos(elev) * Math.Sin(azim),
+            target[1] + dist * Math.Sin(elev),
+            target[2] + dist * Math.Cos(elev) * Math.Cos(azim)
         };
-        var view = LookAt(eye, Target, new double[] { 0, 1, 0 });
-        var proj = Perspective(fov, (double)w / h, 0.1, 1000);
+        var view = LookAt(eye, target, new double[] { 0, 1, 0 });
+        // Ortho half-extent covers the hat cube's bounding sphere (4.65 * sqrt 3) at any angle.
+        var proj = isometric ? Ortho(8.4, 1, 200) : Perspective(fov, (double)w / h, 0.1, 1000);
 
         var color = new byte[w * h * 4];
         var zbuf = new double[w * h];
@@ -122,6 +137,15 @@ public static class Tiny3DRenderer
     }
 
     // ------------------------------------------------------------ character
+
+    private static List<Part> BuildHeadParts(bool opaqueHat)
+    {
+        var id = Translate(0, 0, 0);
+        var parts = new List<Part> { new(Box(new[] { 8.5, 8.5, 8.5 }, new double[] { 0, 0 }, new double[] { 8, 8, 8 }), id, false) };
+        if (!opaqueHat)
+            parts.Add(new Part(Box(new[] { 9.3, 9.3, 9.3 }, new double[] { 32, 0 }, new double[] { 8, 8, 8 }), id, true));
+        return parts;
+    }
 
     private sealed record Part(Geometry Geometry, double[] Matrix, bool Mask);
 
@@ -348,6 +372,12 @@ public static class Tiny3DRenderer
         var f = 1 / Math.Tan(fovy / 2);
         var nf = 1 / (near - far);
         return new[] { f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0 };
+    }
+
+    private static double[] Ortho(double half, double near, double far)
+    {
+        var nf = 1 / (near - far);
+        return new[] { 1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, 2 * nf, 0, 0, 0, (far + near) * nf, 1.0 };
     }
 
     private static double[] Sub(double[] a, double[] b) => new[] { a[0] - b[0], a[1] - b[1], a[2] - b[2] };
