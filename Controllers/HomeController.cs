@@ -567,6 +567,14 @@ public class HomeController : ControllerBase
                         </select>
                     </div>
                     <div class=""control-group"">
+                        <label for=""pg-yaw"">Yaw (-360 to 360&deg;)</label>
+                        <input type=""number"" id=""pg-yaw"" value="""" placeholder=""default"" min=""-360"" max=""360"" step=""5"">
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-pitch"">Pitch (-90 to 90&deg;)</label>
+                        <input type=""number"" id=""pg-pitch"" value="""" placeholder=""default"" min=""-90"" max=""90"" step=""5"">
+                    </div>
+                    <div class=""control-group"">
                         <label for=""pg-priority"">Priority (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix)</label>
                         <input type=""text"" id=""pg-priority"" value="""" placeholder=""e.g. 213"" maxlength=""4"" inputmode=""numeric"">
                     </div>
@@ -605,7 +613,7 @@ public class HomeController : ControllerBase
 
         // Wait for typing to pause; otherwise every partial name becomes a Mojang lookup.
         let updateTimer;
-        ['pg-username', 'pg-size', 'pg-type', 'pg-model', 'pg-priority', 'pg-scale', 'pg-x', 'pg-y'].forEach(id => {
+        ['pg-username', 'pg-size', 'pg-type', 'pg-model', 'pg-priority', 'pg-scale', 'pg-x', 'pg-y', 'pg-yaw', 'pg-pitch'].forEach(id => {
             document.getElementById(id).addEventListener('input', () => {
                 clearTimeout(updateTimer);
                 updateTimer = setTimeout(updatePlayground, 350);
@@ -659,6 +667,14 @@ public class HomeController : ControllerBase
                     if (v && Number(v) !== 0) params.set(k, v);
                 });
             }
+            // camera angles only apply to the 3D renders; blank keeps the default angle
+            const angled = type === '3dpfp' || type === 'isohead';
+            ['yaw', 'pitch'].forEach(k => {
+                const el = document.getElementById('pg-' + k);
+                el.disabled = !angled;
+                el.parentElement.style.opacity = angled ? '1' : '0.5';
+                if (angled && el.value !== '') params.set(k, el.value);
+            });
             const priority = document.getElementById('pg-priority').value.trim();
             if (priority) params.set('priority', priority);
             const query = params.toString() ? `?${params}` : '';
