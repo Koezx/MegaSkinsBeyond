@@ -224,6 +224,11 @@ public class HomeController : ControllerBase
             border: 1px solid var(--border);
         }
 
+        /* Full-body renders are twice as tall as wide, so they get a taller box */
+        .preview-image.preview-tall {
+            height: 300px;
+        }
+
         /* Playground */
         .playground-container {
             background: var(--card-bg);
@@ -448,7 +453,7 @@ public class HomeController : ControllerBase
                             <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/body/{username}/{size}.png</span></span>
                         </div>
                     </div>
-                    <img src=""/body/MegalodonUwU?size=180"" alt=""Body Front Preview"" class=""preview-image"">
+                    <img src=""/body/MegalodonUwU?size=260"" alt=""Body Front Preview"" class=""preview-image preview-tall"">
                 </div>
 
                 <hr class=""divider"">
@@ -464,7 +469,7 @@ public class HomeController : ControllerBase
                             <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/body/back/{username}/{size}.png</span></span>
                         </div>
                     </div>
-                    <img src=""/body/back/MegalodonUwU?size=180"" alt=""Body Back Preview"" class=""preview-image"">
+                    <img src=""/body/back/MegalodonUwU?size=260"" alt=""Body Back Preview"" class=""preview-image preview-tall"">
                 </div>
 
                 <hr class=""divider"">
