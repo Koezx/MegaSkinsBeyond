@@ -127,6 +127,13 @@ public class AvatarController : ControllerBase
         return true;
     }
 
+    private async Task<IActionResult> RenderStyled(string username, int size, string? model,
+        Func<Image<Rgba32>, int, bool, Tiny3DRenderer.Options, Image<Rgba32>> render)
+    {
+        if (!TryGetOptions(out var options, out var optError)) return BadRequest(optError);
+        return await RenderSkin(username, size, model, (img, s, slim) => render(img, s, slim, options));
+    }
+
     private const string UsernamePattern = @"^[\p{L}0-9\-_.!$%^&*()\[\]:;]+$";
 
     public AvatarController(ISkinService skinService, IImageProcessingService imageProcessingService, RenderCache renderCache)
@@ -295,6 +302,24 @@ public class AvatarController : ControllerBase
     {
         return await RenderSkin(username, size, model, (img, s, isSlim, view, o) => _imageProcessingService.GetIsometricBody(img, s, isSlim, view, o), smooth: true, angled: true);
     }
+
+    [HttpGet("mini/{username}")]
+    public Task<IActionResult> GetMini(string username, [FromQuery] int size = 128, [FromQuery] string? model = null) =>
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Mini(img, s, slim, o));
+
+    [HttpGet("mini/{username}/{size}")]
+    [HttpGet("mini/{username}/{size}.png")]
+    public Task<IActionResult> GetMiniRoute(string username, int size, [FromQuery] string? model = null) =>
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Mini(img, s, slim, o));
+
+    [HttpGet("drops/{username}")]
+    public Task<IActionResult> GetDrops(string username, [FromQuery] int size = 128, [FromQuery] string? model = null) =>
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Drops(img, s, slim, o));
+
+    [HttpGet("drops/{username}/{size}")]
+    [HttpGet("drops/{username}/{size}.png")]
+    public Task<IActionResult> GetDropsRoute(string username, int size, [FromQuery] string? model = null) =>
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Drops(img, s, slim, o));
 
     [HttpGet("pfp/{username}")]
     public async Task<IActionResult> GetPfp(string username, [FromQuery] int size = 128)

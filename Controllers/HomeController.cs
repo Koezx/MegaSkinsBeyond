@@ -449,6 +449,34 @@ public class HomeController : ControllerBase
 
                 <hr class=""divider"">
 
+                <div class=""endpoint-section"">
+                    <div class=""endpoint-info"">
+                        <h2>Mini (Chibi)</h2>
+                        <p class=""endpoint-desc"">A big-head chibi: full-size head on a half-size body, in flat pixel art. Takes the layer toggles. Defaults to 128px.</p>
+                        <div class=""code-block"">
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/mini/{username}?size={pixels}&amp;hat=0</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/mini/{username}/{size}.png</span></span>
+                        </div>
+                    </div>
+                    <img src=""/mini/MegalodonUwU?size=180"" alt=""Mini (Chibi) Preview"" class=""preview-image"">
+                </div>
+
+                <hr class=""divider"">
+
+                <div class=""endpoint-section"">
+                    <div class=""endpoint-info"">
+                        <h2>Drops</h2>
+                        <p class=""endpoint-desc"">An oversized head turned to show its side, with a squashed body and limbs peeking out below, in the Mojang drops style. Takes the layer toggles. Defaults to 128px.</p>
+                        <div class=""code-block"">
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/drops/{username}?size={pixels}&amp;jacket=0</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/drops/{username}/{size}.png</span></span>
+                        </div>
+                    </div>
+                    <img src=""/drops/MegalodonUwU?size=180"" alt=""Drops Preview"" class=""preview-image"">
+                </div>
+
+                <hr class=""divider"">
+
                 <!-- Profile Picture -->
                 <div class=""endpoint-section"">
                     <div class=""endpoint-info"">
@@ -555,7 +583,7 @@ public class HomeController : ControllerBase
                             <tr><td><code>x</code>, <code>y</code></td><td>Move the character by whole pixels, <code>-2048</code> to <code>2048</code> (default <code>0</code>). Positive <code>x</code> moves right, positive <code>y</code> moves down. Applied after <code>scale</code>.</td><td>Avatar, bust, body, pfp, 3dpfp</td></tr>
                             <tr><td><code>model</code></td><td><code>slim</code> or <code>classic</code>. Forces the arm model; by default it comes from the skin source, then from the texture.</td><td>Bust, body, 3dpfp</td></tr>
                             <tr><td><code>yaw</code>, <code>pitch</code></td><td>Rotate the camera in degrees. <code>yaw</code> -360 to 360 turns around the player, <code>pitch</code> -90 to 90 looks down (positive) or up. Defaults: -38 / 33 for 3dpfp, -45 / 35.264 for the isometric renders.</td><td>3dpfp, isohead, isobust, isobody</td></tr>
-                            <tr><td><code>hat</code>, <code>jacket</code>, <code>sleeves</code>, <code>pants</code></td><td>Second-layer toggles. <code>0</code>, <code>false</code> or <code>off</code> hides that overlay. Single limbs: <code>lsleeve</code>, <code>rsleeve</code>, <code>lpants</code>, <code>rpants</code>.</td><td>3dpfp, isohead, isobust, isobody</td></tr>
+                            <tr><td><code>hat</code>, <code>jacket</code>, <code>sleeves</code>, <code>pants</code></td><td>Second-layer toggles. <code>0</code>, <code>false</code> or <code>off</code> hides that overlay. Single limbs: <code>lsleeve</code>, <code>rsleeve</code>, <code>lpants</code>, <code>rpants</code>.</td><td>3dpfp, isohead, isobust, isobody, mini, drops</td></tr>
                             <tr><td><code>aa</code> / <code>antialias</code></td><td><code>off</code> (or <code>0</code>) disables antialiasing, <code>1</code> to <code>4</code> sets the supersampling level (default <code>3</code>).</td><td>3dpfp, isohead, isobust, isobody</td></tr>
                             <tr><td><code>priority</code></td><td>Source order as digits: <code>1</code> Mojang, <code>2</code> Ely.by, <code>3</code> TLauncher, <code>4</code> SKMedix. <code>?priority=213</code> tries Ely.by, then Mojang, then TLauncher. Sources you leave out still run afterwards as fallbacks. Default is Mojang first. Repeated or unknown digits return 400.</td><td>Every endpoint, including the 3D viewer</td></tr>
                             <tr><td><code>default</code></td><td><code>404</code> returns 404 for unknown players instead of the default skin.</td><td>Every endpoint except the 3D viewer</td></tr>
@@ -587,6 +615,8 @@ public class HomeController : ControllerBase
                             <option value=""pfp"">Profile Picture</option>
                             <option value=""3dpfp"">3D Profile Picture</option>
                             <option value=""isohead"">Isometric Head</option>
+                            <option value=""mini"">Mini (Chibi)</option>
+                            <option value=""drops"">Drops</option>
                             <option value=""isobust"">Isometric Bust</option>
                             <option value=""isobody"">Isometric Body</option>
                             <option value=""body"">Body (Front)</option>
@@ -738,7 +768,7 @@ public class HomeController : ControllerBase
             document.getElementById('pg-size').disabled = sizeless;
 
             // model only affects the rendered bodies; priority affects every endpoint
-            const modelAware = ['bust', 'body', 'body/back', '3dpfp', 'isohead', 'isobust', 'isobody'].includes(type);
+            const modelAware = ['bust', 'body', 'body/back', '3dpfp', 'isohead', 'isobust', 'isobody', 'mini', 'drops'].includes(type);
             document.getElementById('pg-model').disabled = !modelAware;
             document.getElementById('pg-model').parentElement.style.opacity = modelAware ? '1' : '0.5';
 
@@ -769,12 +799,17 @@ public class HomeController : ControllerBase
                 el.parentElement.style.opacity = angled ? '1' : '0.5';
                 if (angled && el.value !== '') params.set(k, el.value);
             });
-            // layer toggles and antialiasing apply to the same 3D renders
-            ['hat', 'jacket', 'sleeves', 'pants', 'aa'].forEach(k => {
+            // layer toggles apply to the 3D and styled renders; aa to 3D only
+            const styled = type === 'mini' || type === 'drops';
+            const enable = {
+                hat: angled || styled, jacket: angled || styled, sleeves: angled || styled, pants: angled || styled,
+                aa: angled
+            };
+            Object.keys(enable).forEach(k => {
                 const el = document.getElementById('pg-' + k);
-                el.disabled = !angled;
-                el.parentElement.style.opacity = angled ? '1' : '0.5';
-                if (angled && el.value !== '') params.set(k, el.value);
+                el.disabled = !enable[k];
+                el.parentElement.style.opacity = enable[k] ? '1' : '0.5';
+                if (enable[k] && el.value !== '') params.set(k, el.value);
             });
             const priority = document.getElementById('pg-priority').value.trim();
             if (priority) params.set('priority', priority);
@@ -833,7 +868,7 @@ public class HomeController : ControllerBase
             
             // Check all possible API paths and extract username
             // Order matters - check longer prefixes first (body/back before body)
-            string[] prefixes = ["avatar/", "head/", "skin/", "bust/", "3dpfp/", "pfp/", "isohead/", "isobust/", "isobody/", "body/back/", "body/", "download/", "3d/"];
+            string[] prefixes = ["avatar/", "head/", "skin/", "bust/", "3dpfp/", "pfp/", "isohead/", "isobust/", "isobody/", "mini/", "drops/", "body/back/", "body/", "download/", "3d/"];
             
             foreach (var prefix in prefixes)
             {
