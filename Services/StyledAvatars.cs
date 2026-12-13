@@ -82,7 +82,7 @@ public static class StyledAvatars
         using var full = ComposeFront(skin, slim, opt);
         var legacy = skin.Height <= 32;
         var aw = slim ? 3 : 4;
-        var canvas = new Image<Rgba32>(28, 29);
+        var canvas = new Image<Rgba32>(400, 400);
 
         // Draws a crop of any image stretched to w x h cells, optionally darkened (side faces).
         void Put(Image<Rgba32> src, Rectangle r, int dx, int dy, int w, int h, double shade = 1, bool flip = false)
@@ -128,20 +128,16 @@ public static class StyledAvatars
         else
             armSide = Side(new Rectangle(36 + aw, 52, 4, 12), opt.LeftSleeve ? new Rectangle(52 + aw, 52, 4, 12) : null);
 
-        // Back to front: legs, torso, arms, head.
-        Put(full, new Rectangle(4, 20, 8, 12), 5, 23, 14, 5);
-        Put(full, new Rectangle(4, 8, 8, 12), 4, 18, 14, 6);
-        Put(full, new Rectangle(slim ? 1 : 0, 8, aw, 12), 1, 19, 3, 5);
-        Put(armSide, new Rectangle(0, 0, 4, 12), 17, 19, 8, 6, 0.8);
+        // Layout measured from the reference drops avatar on a 400x400 grid (back to front).
+        Put(full, new Rectangle(4, 20, 8, 12), 112, 318, 120, 14);
+        Put(full, new Rectangle(4, 8, 8, 12), 112, 255, 123, 63);
+        Put(full, new Rectangle(slim ? 1 : 0, 8, aw, 12), 80, 255, 32, 55);
+        Put(armSide, new Rectangle(0, 0, 4, 12), 235, 255, 75, 55, 0.75);
         armSide.Dispose();
-        Put(full, new Rectangle(4, 0, 8, 8), 1, 0, 16, 18);
-        Put(headSide, new Rectangle(0, 0, 8, 8), 17, 0, 9, 18, 0.8);
+        Put(full, new Rectangle(4, 0, 8, 8), 68, 78, 154, 177);
+        Put(headSide, new Rectangle(0, 0, 8, 8), 222, 78, 98, 177, 0.75);
 
-        // Breathing room around the figure, like the reference drops avatars.
-        var padded = new Image<Rgba32>(44, 44);
-        padded.Mutate(c => c.DrawImage(canvas, new Point(7, 8), 1f));
-        canvas.Dispose();
-        return ToSquare(padded, size);
+        return ToSquare(canvas, size);
     }
 
     private static Image<Rgba32> ToSquare(Image<Rgba32> art, int size)
