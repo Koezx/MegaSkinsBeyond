@@ -234,9 +234,13 @@ public class HomeController : ControllerBase
 
         .controls {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 1.5rem;
             margin-bottom: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .controls { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
         }
 
         .control-group {
@@ -530,10 +534,6 @@ public class HomeController : ControllerBase
                         <input type=""text"" id=""pg-username"" value=""MegalodonUwU"" placeholder=""Minecraft or Ely.by username"">
                     </div>
                     <div class=""control-group"">
-                        <label for=""pg-size"">Size (px)</label>
-                        <input type=""number"" id=""pg-size"" value=""180"" min=""8"" max=""512"">
-                    </div>
-                    <div class=""control-group"">
                         <label for=""pg-type"">Type</label>
                         <select id=""pg-type"">
                             <option value=""avatar"">Avatar</option>
@@ -547,8 +547,20 @@ public class HomeController : ControllerBase
                         </select>
                     </div>
                     <div class=""control-group"">
-                        <label for=""pg-scale"">Scale (0.1 to 4)</label>
-                        <input type=""number"" id=""pg-scale"" value=""1"" min=""0.1"" max=""4"" step=""0.1"">
+                        <label for=""pg-model"">Arm model</label>
+                        <select id=""pg-model"">
+                            <option value="""">Auto</option>
+                            <option value=""classic"">Classic</option>
+                            <option value=""slim"">Slim</option>
+                        </select>
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-size"">Size (px)</label>
+                        <input type=""number"" id=""pg-size"" value=""180"" min=""8"" max=""512"">
+                    </div>
+                    <div class=""control-group"">
+                        <label for=""pg-priority"">Priority (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix)</label>
+                        <input type=""text"" id=""pg-priority"" value="""" placeholder=""e.g. 213"" maxlength=""4"" inputmode=""numeric"">
                     </div>
                     <div class=""control-group"">
                         <label for=""pg-x"">Offset X (px)</label>
@@ -559,14 +571,6 @@ public class HomeController : ControllerBase
                         <input type=""number"" id=""pg-y"" value=""0"" step=""5"">
                     </div>
                     <div class=""control-group"">
-                        <label for=""pg-model"">Arm model</label>
-                        <select id=""pg-model"">
-                            <option value="""">Auto</option>
-                            <option value=""classic"">Classic</option>
-                            <option value=""slim"">Slim</option>
-                        </select>
-                    </div>
-                    <div class=""control-group"">
                         <label for=""pg-yaw"">Yaw (-360 to 360&deg;)</label>
                         <input type=""number"" id=""pg-yaw"" value="""" placeholder=""default"" min=""-360"" max=""360"" step=""5"">
                     </div>
@@ -575,8 +579,8 @@ public class HomeController : ControllerBase
                         <input type=""number"" id=""pg-pitch"" value="""" placeholder=""default"" min=""-90"" max=""90"" step=""5"">
                     </div>
                     <div class=""control-group"">
-                        <label for=""pg-priority"">Priority (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix)</label>
-                        <input type=""text"" id=""pg-priority"" value="""" placeholder=""e.g. 213"" maxlength=""4"" inputmode=""numeric"">
+                        <label for=""pg-scale"">Scale (0.1 to 4)</label>
+                        <input type=""number"" id=""pg-scale"" value=""1"" min=""0.1"" max=""4"" step=""0.1"">
                     </div>
                 </div>
 
