@@ -587,7 +587,7 @@ public class HomeController : ControllerBase
 
                 <div class=""pg-result"">
                     <div id=""pg-2d"" class=""pg-2d"">
-                        <img id=""pg-image"" src=""/avatar/MegalodonUwU?size=180"" class=""preview-image"" style=""width: auto; max-width: 100%; max-height: 300px;"">
+                        <img id=""pg-image"" src=""/avatar/MegalodonUwU?size=180"" class=""preview-image"" style=""width: auto; height: auto; max-width: 100%;"">
                         <div id=""pg-error"" style=""display: none; color: #ef4444; font-weight: bold; text-align: center; padding: 2rem;"">
                             <div style=""font-size: 2rem; margin-bottom: 0.5rem;"">😕</div>
                             Skin not found
