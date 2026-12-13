@@ -73,71 +73,168 @@ public static class StyledAvatars
         return ToSquare(canvas, size);
     }
 
+    private const int DropsW = 28, DropsH = 32;
+    private const double DropsFigure = 0.88; // figure height as a share of the canvas
+
     /// <summary>
-    /// Mojang-drop style: an oversized head turned slightly so its left side shows, a squashed torso, legs and arms
-    /// peeking out beneath it. Built on a half-pixel grid (2 cells per skin pixel) and scaled with nearest neighbour.
+    /// Drops style: a 28x32 chunk grid built straight from skin pixels (squished face, shaded head side, squat body),
+    /// then scaled to the canvas with nearest neighbour. Port of the mc-tools.net avatar maker algorithm.
     /// </summary>
     public static Image<Rgba32> Drops(Image<Rgba32> skin, int size, bool slim, Tiny3DRenderer.Options opt)
     {
-        using var full = ComposeFront(skin, slim, opt);
         var legacy = skin.Height <= 32;
-        var aw = slim ? 3 : 4;
-        var canvas = new Image<Rgba32>(400, 400);
+        var g = new Rgba32[DropsW * DropsH];
 
-        // Draws a crop of any image stretched to w x h cells, optionally darkened (side faces).
-        void Put(Image<Rgba32> src, Rectangle r, int dx, int dy, int w, int h, double shade = 1, bool flip = false)
+        Rgba32 Px(int x, int y) => x >= 0 && y >= 0 && x < skin.Width && y < skin.Height ? skin[x, y] : default;
+        static Rgba32 Shade(Rgba32 c, double f) =>
+            f == 1 ? c : new Rgba32((byte)Math.Round(c.R * f), (byte)Math.Round(c.G * f), (byte)Math.Round(c.B * f), c.A);
+        void Set(int x, int y, Rgba32 c) { if (x >= 0 && y >= 0 && x < DropsW && y < DropsH) g[y * DropsW + x] = c; }
+        Rgba32 Get(int x, int y) => g[y * DropsW + x];
+
+        // Stretches skin rect (sx0..sx1, sy0..sy1) over chunk rect (c0..c1, r0..r1).
+        void Fill(int c0, int r0, int c1, int r1, int sx0, int sy0, int sx1, int sy1, double factor = 1, bool flip = false, bool overlay = false)
         {
-            using var piece = src.Clone(c =>
-            {
-                c.Crop(r);
-                if (flip) c.Flip(FlipMode.Horizontal);
-                c.Resize(new ResizeOptions { Size = new Size(w, h), Sampler = KnownResamplers.NearestNeighbor, Mode = ResizeMode.Stretch });
-            });
-            if (shade != 1)
-                for (var y = 0; y < piece.Height; y++)
-                    for (var x = 0; x < piece.Width; x++)
-                    {
-                        var p = piece[x, y];
-                        piece[x, y] = new Rgba32(C(p.R * shade), C(p.G * shade), C(p.B * shade), p.A);
-                    }
-            canvas.Mutate(c => c.DrawImage(piece, new Point(dx, dy), 1f));
+            int dw = c1 - c0, dh = r1 - r0, sw = sx1 - sx0, sh = sy1 - sy0;
+            for (var dy = 0; dy < dh; dy++)
+                for (var dx = 0; dx < dw; dx++)
+                {
+                    var srcDx = flip ? dw - 1 - dx : dx;
+                    var p = Px(sx0 + srcDx * sw / dw, sy0 + dy * sh / dh);
+                    if (overlay && p.A == 0) continue;
+                    Set(c0 + dx, r0 + dy, Shade(p, factor));
+                }
         }
 
-        // Layered side face: base region plus its overlay, honouring the toggle.
-        Image<Rgba32> Side(Rectangle baseR, Rectangle? overR, bool flip = false)
+        // Face columns are stretched unevenly: the centre columns stay narrow so the face reads as turned.
+        void FillFace(int c0, int r0, int c1, int r1, int sx0, int sy0, int sy1, bool overlay)
         {
-            var img = new Image<Rgba32>(baseR.Width, baseR.Height);
-            void Blit(Rectangle r)
+            int[] widths = { 2, 2, 2, 1, 1, 2, 2, 2 };
+            int dh = r1 - r0, sh = sy1 - sy0, dx = 0;
+            for (var i = 0; i < 8; i++)
             {
-                if (r.Right > skin.Width || r.Bottom > skin.Height) return;
-                using var piece = skin.Clone(c => c.Crop(r));
-                img.Mutate(c => c.DrawImage(piece, new Point(0, 0), 1f));
+                for (var dy = 0; dy < dh; dy++)
+                {
+                    var p = Px(sx0 + i, sy0 + dy * sh / dh);
+                    if (overlay && p.A == 0) continue;
+                    for (var k = 0; k < widths[i]; k++) Set(c0 + dx + k, r0 + dy, p);
+                }
+                dx += widths[i];
             }
-            Blit(baseR);
-            if (overR is { } o) Blit(o);
-            if (flip) img.Mutate(c => c.Flip(FlipMode.Horizontal));
-            return img;
         }
 
-        var hatOn = opt.Hat && !HatFullyOpaque(skin);
-        using var headSide = Side(new Rectangle(16, 8, 8, 8), hatOn ? new Rectangle(48, 8, 8, 8) : null);
+        void Edge(int c0, int r0, int c1, int r1, double f = 0.7)
+        {
+            for (var x = c0; x < c1; x++)
+            {
+                Set(x, r0, Shade(Get(x, r0), f));
+                Set(x, r1 - 1, Shade(Get(x, r1 - 1), f));
+            }
+            for (var y = r0 + 1; y < r1 - 1; y++)
+            {
+                Set(c0, y, Shade(Get(c0, y), f));
+                Set(c1 - 1, y, Shade(Get(c1 - 1, y), f));
+            }
+        }
 
-        Image<Rgba32> armSide;
+        // Base layer
+        FillFace(2, 5, 16, 21, 8, 8, 16, false);
+        Fill(16, 5, 24, 21, 16, 8, 24, 16, 0.78);
+        Fill(6, 21, 17, 25, 20, 20, 28, 32);
+        Fill(3, 21, 6, 25, 44, 20, 48, 31);
+        Fill(3, 25, 6, 26, 44, 31, 48, 32);
         if (legacy)
-            armSide = Side(new Rectangle(40, 20, 4, 12), null, flip: true);
+        {
+            Fill(17, 21, 24, 25, 44, 20, 48, 31, 1, true);
+            Fill(17, 25, 24, 26, 44, 31, 48, 32, 1, true);
+        }
         else
-            armSide = Side(new Rectangle(36 + aw, 52, 4, 12), opt.LeftSleeve ? new Rectangle(52 + aw, 52, 4, 12) : null);
+        {
+            Fill(17, 21, 24, 25, 36, 52, 40, 63);
+            Fill(17, 25, 24, 26, 36, 63, 40, 64);
+        }
+        for (var cy = 21; cy < 26; cy++)
+            for (var cx = 21; cx < 24; cx++)
+                Set(cx, cy, Shade(Get(cx, cy), 0.88));
 
-        // Layout measured from the reference drops avatar on a 400x400 grid (back to front).
-        Put(full, new Rectangle(4, 20, 8, 12), 112, 318, 120, 14);
-        Put(full, new Rectangle(4, 8, 8, 12), 112, 255, 123, 63);
-        Put(full, new Rectangle(slim ? 1 : 0, 8, aw, 12), 80, 255, 32, 55);
-        Put(armSide, new Rectangle(0, 0, 4, 12), 235, 255, 75, 55, 0.75);
-        armSide.Dispose();
-        Put(full, new Rectangle(4, 0, 8, 8), 68, 78, 154, 177);
-        Put(headSide, new Rectangle(0, 0, 8, 8), 222, 78, 98, 177, 0.75);
+        Fill(6, 25, 12, 27, 4, 20, 8, 31);
+        Fill(6, 27, 12, 28, 4, 31, 8, 32);
+        if (legacy)
+        {
+            Fill(12, 25, 17, 27, 4, 20, 8, 31, 1, true);
+            Fill(12, 27, 17, 28, 4, 31, 8, 32, 1, true);
+        }
+        else
+        {
+            Fill(12, 25, 17, 27, 20, 52, 24, 63);
+            Fill(12, 27, 17, 28, 20, 63, 24, 64);
+        }
+        Fill(17, 26, 19, 27, 4, 20, 8, 31, 0.82);
+        Fill(17, 27, 19, 28, 4, 31, 8, 32, 0.82);
 
-        return ToSquare(canvas, size);
+        Edge(2, 5, 16, 21);
+        Edge(16, 5, 24, 21);
+        Edge(3, 21, 6, 26);
+        Edge(17, 21, 24, 26);
+        Edge(6, 25, 12, 28);
+        Edge(12, 25, 17, 28);
+
+        // Second layers, each switchable
+        if (opt.Hat && !HatFullyOpaque(skin))
+        {
+            FillFace(2, 5, 16, 21, 40, 8, 16, true);
+            Fill(17, 5, 25, 21, 48, 8, 56, 16, 0.78, overlay: true);
+        }
+        if (opt.Jacket) Fill(6, 21, 17, 25, 20, 36, 28, 48, overlay: true);
+        if (opt.RightSleeve)
+        {
+            Fill(3, 21, 6, 25, 44, 36, 48, 47, overlay: true);
+            Fill(3, 25, 6, 26, 44, 47, 48, 48, overlay: true);
+        }
+        if (opt.LeftSleeve)
+        {
+            if (legacy)
+            {
+                Fill(17, 21, 24, 25, 44, 36, 48, 47, 1, true, true);
+                Fill(17, 25, 24, 26, 44, 47, 48, 48, 1, true, true);
+            }
+            else
+            {
+                Fill(17, 21, 24, 25, 52, 52, 56, 63, overlay: true);
+                Fill(17, 25, 24, 26, 52, 63, 56, 64, overlay: true);
+            }
+        }
+        if (opt.RightPants)
+        {
+            Fill(6, 25, 12, 27, 4, 36, 8, 47, overlay: true);
+            Fill(6, 27, 12, 28, 4, 47, 8, 48, overlay: true);
+        }
+        if (opt.LeftPants)
+        {
+            if (legacy)
+            {
+                Fill(12, 25, 17, 27, 4, 36, 8, 47, 1, true, true);
+                Fill(12, 27, 17, 28, 4, 47, 8, 48, 1, true, true);
+            }
+            else
+            {
+                Fill(12, 25, 17, 27, 4, 52, 8, 63, overlay: true);
+                Fill(12, 27, 17, 28, 4, 63, 8, 64, overlay: true);
+            }
+        }
+
+        // Scale the grid onto a square canvas, centred, figure height = 88% of the canvas.
+        var scale = size * DropsFigure / DropsH;
+        double startX = (size - DropsW * scale) / 2, startY = (size - DropsH * scale) / 2;
+        var img = new Image<Rgba32>(size, size);
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var gx = (int)Math.Floor((x + 0.5 - startX) / scale);
+                var gy = (int)Math.Floor((y + 0.5 - startY) / scale);
+                if (gx >= 0 && gy >= 0 && gx < DropsW && gy < DropsH)
+                    img[x, y] = g[gy * DropsW + gx];
+            }
+        return img;
     }
 
     private static Image<Rgba32> ToSquare(Image<Rgba32> art, int size)
