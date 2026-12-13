@@ -76,6 +76,14 @@ GET /bust/{username}/{size}.png
 ```
 Returns a head and shoulders render, including the second layer.
 
+### Profile Picture
+```
+GET /pfp/{username}?size={pixels}
+GET /pfp/{username}/{size}
+GET /pfp/{username}/{size}.png
+```
+Returns a stylized 20x20 pixel-art bust (head and shoulders) with light shading as a transparent PNG, scaled with nearest-neighbor (default 128px). Works with legacy 64x32 skins. Ported from [tinybrickboy/mcskin-api](https://github.com/tinybrickboy/mcskin-api) (MIT).
+
 ### 3D Profile Picture
 ```
 GET /3dpfp/{username}?size={pixels}

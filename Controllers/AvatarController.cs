@@ -233,6 +233,19 @@ public class AvatarController : ControllerBase
         return await RenderSkin(username, size, model, (img, s, isSlim, view) => _imageProcessingService.GetIsometricHead(img, s, isSlim, view), smooth: true, angled: true);
     }
 
+    [HttpGet("pfp/{username}")]
+    public async Task<IActionResult> GetPfp(string username, [FromQuery] int size = 128)
+    {
+        return await RenderSkin(username, size, null, (img, s, _) => _imageProcessingService.GetPfp(img, s));
+    }
+
+    [HttpGet("pfp/{username}/{size}")]
+    [HttpGet("pfp/{username}/{size}.png")]
+    public async Task<IActionResult> GetPfpRoute(string username, int size)
+    {
+        return await RenderSkin(username, size, null, (img, s, _) => _imageProcessingService.GetPfp(img, s));
+    }
+
     [HttpGet("bust/{username}")]
     public async Task<IActionResult> GetBust(string username, [FromQuery] int size = 100, [FromQuery] string? model = null)
     {

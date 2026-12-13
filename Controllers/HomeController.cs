@@ -421,6 +421,22 @@ public class HomeController : ControllerBase
 
                 <hr class=""divider"">
 
+                <!-- Profile Picture -->
+                <div class=""endpoint-section"">
+                    <div class=""endpoint-info"">
+                        <h2>Profile Picture</h2>
+                        <p class=""endpoint-desc"">A stylized pixel-art bust (head and shoulders) with light shading, on a transparent background. Defaults to 128px.</p>
+                        <div class=""code-block"">
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/pfp/{username}?size={pixels}</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/pfp/{username}/{size}</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/pfp/{username}/{size}.png</span></span>
+                        </div>
+                    </div>
+                    <img src=""/pfp/MegalodonUwU?size=180"" alt=""Profile Picture Preview"" class=""preview-image"">
+                </div>
+
+                <hr class=""divider"">
+
                 <!-- 3D Profile Picture -->
                 <div class=""endpoint-section"">
                     <div class=""endpoint-info"">
@@ -506,9 +522,9 @@ public class HomeController : ControllerBase
                     <table class=""params"">
                         <thead><tr><th>Parameter</th><th>Values</th><th>Applies to</th></tr></thead>
                         <tbody>
-                            <tr><td><code>size</code></td><td>8 to 512 pixels. Defaults: 64 avatar, 100 bust and body, 256 3dpfp.</td><td>Avatar, bust, body, 3dpfp</td></tr>
-                            <tr><td><code>scale</code></td><td>Zoom the character inside the image, from <code>0.1</code> to <code>4</code> (default <code>1</code>). The image keeps its size: below 1 shrinks the character, above 1 zooms in and crops the edges. The background stays transparent.</td><td>Avatar, bust, body, 3dpfp</td></tr>
-                            <tr><td><code>x</code>, <code>y</code></td><td>Move the character by whole pixels, <code>-2048</code> to <code>2048</code> (default <code>0</code>). Positive <code>x</code> moves right, positive <code>y</code> moves down. Applied after <code>scale</code>.</td><td>Avatar, bust, body, 3dpfp</td></tr>
+                            <tr><td><code>size</code></td><td>8 to 512 pixels. Defaults: 64 avatar, 100 bust and body, 128 pfp, 256 3dpfp.</td><td>Avatar, bust, body, pfp, 3dpfp</td></tr>
+                            <tr><td><code>scale</code></td><td>Zoom the character inside the image, from <code>0.1</code> to <code>4</code> (default <code>1</code>). The image keeps its size: below 1 shrinks the character, above 1 zooms in and crops the edges. The background stays transparent.</td><td>Avatar, bust, body, pfp, 3dpfp</td></tr>
+                            <tr><td><code>x</code>, <code>y</code></td><td>Move the character by whole pixels, <code>-2048</code> to <code>2048</code> (default <code>0</code>). Positive <code>x</code> moves right, positive <code>y</code> moves down. Applied after <code>scale</code>.</td><td>Avatar, bust, body, pfp, 3dpfp</td></tr>
                             <tr><td><code>model</code></td><td><code>slim</code> or <code>classic</code>. Forces the arm model; by default it comes from the skin source, then from the texture.</td><td>Bust, body, 3dpfp</td></tr>
                             <tr><td><code>yaw</code>, <code>pitch</code></td><td>Rotate the camera in degrees. <code>yaw</code> -360 to 360 turns around the player, <code>pitch</code> -90 to 90 looks down (positive) or up. Defaults: -38 / 33 for 3dpfp, -45 / 35.264 for isohead.</td><td>3dpfp, isohead</td></tr>
                             <tr><td><code>priority</code></td><td>Source order as digits: <code>1</code> Mojang, <code>2</code> Ely.by, <code>3</code> TLauncher, <code>4</code> SKMedix. <code>?priority=213</code> tries Ely.by, then Mojang, then TLauncher. Sources you leave out still run afterwards as fallbacks. Default is Mojang first. Repeated or unknown digits return 400.</td><td>Every endpoint, including the 3D viewer</td></tr>
@@ -538,6 +554,7 @@ public class HomeController : ControllerBase
                         <select id=""pg-type"">
                             <option value=""avatar"">Avatar</option>
                             <option value=""bust"">Bust</option>
+                            <option value=""pfp"">Profile Picture</option>
                             <option value=""3dpfp"">3D Profile Picture</option>
                             <option value=""isohead"">Isometric Head</option>
                             <option value=""body"">Body (Front)</option>
@@ -737,7 +754,7 @@ public class HomeController : ControllerBase
             
             // Check all possible API paths and extract username
             // Order matters - check longer prefixes first (body/back before body)
-            string[] prefixes = ["avatar/", "head/", "skin/", "bust/", "3dpfp/", "isohead/", "body/back/", "body/", "download/", "3d/"];
+            string[] prefixes = ["avatar/", "head/", "skin/", "bust/", "3dpfp/", "pfp/", "isohead/", "body/back/", "body/", "download/", "3d/"];
             
             foreach (var prefix in prefixes)
             {
