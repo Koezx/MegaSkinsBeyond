@@ -6,7 +6,7 @@ namespace MegaSkins.Services;
 
 /// <summary>
 /// Flat pixel-art avatar styles built from the front of the skin: Mini (big-head chibi) and Drops
-/// (chunky, bevel-shaded full body with a drop shadow). Both honour the second-layer toggles.
+/// (oversized head with a visible side, squashed body). Both honour the second-layer toggles.
 /// </summary>
 public static class StyledAvatars
 {
@@ -51,11 +51,11 @@ public static class StyledAvatars
         return canvas;
     }
 
-    /// <summary>Chibi: full-size head on a half-size body (torso 4x6, arms 2x6, legs 2x4), optional outline.</summary>
-    public static Image<Rgba32> Mini(Image<Rgba32> skin, int size, bool slim, Tiny3DRenderer.Options opt, Rgba32? outline)
+    /// <summary>Chibi: full-size head on a half-size body (torso 4x6, arms 2x6, legs 2x4).</summary>
+    public static Image<Rgba32> Mini(Image<Rgba32> skin, int size, bool slim, Tiny3DRenderer.Options opt)
     {
         using var full = ComposeFront(skin, slim, opt);
-        var canvas = new Image<Rgba32>(10, 20); // 1px padding for the outline
+        var canvas = new Image<Rgba32>(10, 20);
 
         void Put(Rectangle src, int w, int h, int dx, int dy)
         {
@@ -70,64 +70,78 @@ public static class StyledAvatars
         Put(new Rectangle(4, 20, 4, 12), 2, 4, 3, 15);
         Put(new Rectangle(8, 20, 4, 12), 2, 4, 5, 15);
 
-        if (outline is { } o) Outline(canvas, o);
         return ToSquare(canvas, size);
     }
 
-    /// <summary>Chunky full-body figure: bevel-shaded edges, light from the top left, outline and drop shadow.</summary>
-    public static Image<Rgba32> Drops(Image<Rgba32> skin, int size, bool slim, Tiny3DRenderer.Options opt, Rgba32? outline, bool shadow)
+    /// <summary>
+    /// Mojang-drop style: an oversized head turned slightly so its left side shows, a squashed torso, legs and arms
+    /// peeking out beneath it. Built on a half-pixel grid (2 cells per skin pixel) and scaled with nearest neighbour.
+    /// </summary>
+    public static Image<Rgba32> Drops(Image<Rgba32> skin, int size, bool slim, Tiny3DRenderer.Options opt)
     {
         using var full = ComposeFront(skin, slim, opt);
-        const int W = 16, H = 32;
-        var shaded = new Image<Rgba32>(W, H);
-        bool Solid(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && full[x, y].A > 0;
+        var legacy = skin.Height <= 32;
+        var aw = slim ? 3 : 4;
+        var canvas = new Image<Rgba32>(28, 29);
 
-        for (var y = 0; y < H; y++)
+        // Draws a crop of any image stretched to w x h cells, optionally darkened (side faces).
+        void Put(Image<Rgba32> src, Rectangle r, int dx, int dy, int w, int h, double shade = 1, bool flip = false)
         {
-            for (var x = 0; x < W; x++)
+            using var piece = src.Clone(c =>
             {
-                var p = full[x, y];
-                if (p.A == 0) continue;
-                var k = 1.08 - 0.22 * (x / (double)W * 0.6 + y / (double)H * 0.4) * 2;
-                if (!Solid(x + 1, y)) k *= 0.82;
-                if (!Solid(x, y + 1)) k *= 0.82;
-                if (!Solid(x - 1, y)) k *= 1.12;
-                if (!Solid(x, y - 1)) k *= 1.12;
-                shaded[x, y] = new Rgba32(C(p.R * k), C(p.G * k), C(p.B * k), p.A);
-            }
+                c.Crop(r);
+                if (flip) c.Flip(FlipMode.Horizontal);
+                c.Resize(new ResizeOptions { Size = new Size(w, h), Sampler = KnownResamplers.NearestNeighbor, Mode = ResizeMode.Stretch });
+            });
+            if (shade != 1)
+                for (var y = 0; y < piece.Height; y++)
+                    for (var x = 0; x < piece.Width; x++)
+                    {
+                        var p = piece[x, y];
+                        piece[x, y] = new Rgba32(C(p.R * shade), C(p.G * shade), C(p.B * shade), p.A);
+                    }
+            canvas.Mutate(c => c.DrawImage(piece, new Point(dx, dy), 1f));
         }
 
-        // 1px padding for the outline, a little room under the feet for the shadow.
-        var canvas = new Image<Rgba32>(W + 4, H + 6);
-        if (shadow)
+        // Layered side face: base region plus its overlay, honouring the toggle.
+        Image<Rgba32> Side(Rectangle baseR, Rectangle? overR, bool flip = false)
         {
-            double cx = (W + 4) / 2.0, cy = H + 3.5;
-            for (var y = 0; y < canvas.Height; y++)
-                for (var x = 0; x < canvas.Width; x++)
-                {
-                    var d = Math.Pow((x + 0.5 - cx) / 7.5, 2) + Math.Pow((y + 0.5 - cy) / 1.8, 2);
-                    if (d <= 1) canvas[x, y] = new Rgba32(0, 0, 0, (byte)(90 * (1 - d * 0.5)));
-                }
-        }
-        canvas.Mutate(c => c.DrawImage(shaded, new Point(2, 2), 1f));
-        shaded.Dispose();
-        if (outline is { } o) Outline(canvas, o, skipShadow: true);
-        return ToSquare(canvas, size);
-    }
-
-    /// <summary>Paints transparent pixels that touch an opaque one (4-neighbourhood) with the outline colour.</summary>
-    private static void Outline(Image<Rgba32> img, Rgba32 color, bool skipShadow = false)
-    {
-        var src = img.Clone();
-        bool Opaque(int x, int y) => x >= 0 && y >= 0 && x < src.Width && y < src.Height && src[x, y].A >= (skipShadow ? 200 : 1);
-        for (var y = 0; y < img.Height; y++)
-            for (var x = 0; x < img.Width; x++)
+            var img = new Image<Rgba32>(baseR.Width, baseR.Height);
+            void Blit(Rectangle r)
             {
-                if (Opaque(x, y)) continue;
-                if (Opaque(x - 1, y) || Opaque(x + 1, y) || Opaque(x, y - 1) || Opaque(x, y + 1))
-                    img[x, y] = color;
+                if (r.Right > skin.Width || r.Bottom > skin.Height) return;
+                using var piece = skin.Clone(c => c.Crop(r));
+                img.Mutate(c => c.DrawImage(piece, new Point(0, 0), 1f));
             }
-        src.Dispose();
+            Blit(baseR);
+            if (overR is { } o) Blit(o);
+            if (flip) img.Mutate(c => c.Flip(FlipMode.Horizontal));
+            return img;
+        }
+
+        var hatOn = opt.Hat && !HatFullyOpaque(skin);
+        using var headSide = Side(new Rectangle(16, 8, 8, 8), hatOn ? new Rectangle(48, 8, 8, 8) : null);
+
+        Image<Rgba32> armSide;
+        if (legacy)
+            armSide = Side(new Rectangle(40, 20, 4, 12), null, flip: true);
+        else
+            armSide = Side(new Rectangle(36 + aw, 52, 4, 12), opt.LeftSleeve ? new Rectangle(52 + aw, 52, 4, 12) : null);
+
+        // Back to front: legs, torso, arms, head.
+        Put(full, new Rectangle(4, 20, 8, 12), 5, 23, 14, 5);
+        Put(full, new Rectangle(4, 8, 8, 12), 4, 18, 14, 6);
+        Put(full, new Rectangle(slim ? 1 : 0, 8, aw, 12), 1, 19, 3, 5);
+        Put(armSide, new Rectangle(0, 0, 4, 12), 17, 19, 8, 6, 0.8);
+        armSide.Dispose();
+        Put(full, new Rectangle(4, 0, 8, 8), 1, 0, 16, 18);
+        Put(headSide, new Rectangle(0, 0, 8, 8), 17, 0, 9, 18, 0.8);
+
+        // Breathing room around the figure, like the reference drops avatars.
+        var padded = new Image<Rgba32>(44, 44);
+        padded.Mutate(c => c.DrawImage(canvas, new Point(7, 8), 1f));
+        canvas.Dispose();
+        return ToSquare(padded, size);
     }
 
     private static Image<Rgba32> ToSquare(Image<Rgba32> art, int size)

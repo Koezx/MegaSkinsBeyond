@@ -452,9 +452,9 @@ public class HomeController : ControllerBase
                 <div class=""endpoint-section"">
                     <div class=""endpoint-info"">
                         <h2>Mini (Chibi)</h2>
-                        <p class=""endpoint-desc"">A big-head chibi: full-size head on a half-size body, in flat pixel art. <code>outline</code> is off by default; set <code>outline=1</code> or a hex colour such as <code>outline=ffffff</code>. Takes the layer toggles. Defaults to 128px.</p>
+                        <p class=""endpoint-desc"">A big-head chibi: full-size head on a half-size body, in flat pixel art. Takes the layer toggles. Defaults to 128px.</p>
                         <div class=""code-block"">
-                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/mini/{username}?size={pixels}&amp;outline=ffffff</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/mini/{username}?size={pixels}&amp;hat=0</span></span>
                             <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/mini/{username}/{size}.png</span></span>
                         </div>
                     </div>
@@ -466,9 +466,9 @@ public class HomeController : ControllerBase
                 <div class=""endpoint-section"">
                     <div class=""endpoint-info"">
                         <h2>Drops</h2>
-                        <p class=""endpoint-desc"">A chunky, bevel-shaded full-body figure with a dark outline and a drop shadow. Turn them off with <code>outline=off</code> and <code>shadow=0</code>. Takes the layer toggles. Defaults to 128px.</p>
+                        <p class=""endpoint-desc"">An oversized head turned to show its side, with a squashed body and limbs peeking out below, in the Mojang drops style. Takes the layer toggles. Defaults to 128px.</p>
                         <div class=""code-block"">
-                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/drops/{username}?size={pixels}&amp;shadow=0</span></span>
+                            <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/drops/{username}?size={pixels}&amp;jacket=0</span></span>
                             <span class=""code-line""><span class=""method"">GET</span><span class=""url"">/drops/{username}/{size}.png</span></span>
                         </div>
                     </div>
@@ -704,25 +704,6 @@ public class HomeController : ControllerBase
                     </div>
                 </div>
 
-                <div class=""controls"">
-                    <div class=""control-group"">
-                        <label for=""pg-outline"">Outline</label>
-                        <select id=""pg-outline"">
-                            <option value="""">Default</option>
-                            <option value=""off"">Off</option>
-                            <option value=""222222"">Dark</option>
-                            <option value=""ffffff"">Light</option>
-                        </select>
-                    </div>
-                    <div class=""control-group"">
-                        <label for=""pg-shadow"">Drop shadow</label>
-                        <select id=""pg-shadow"">
-                            <option value="""">Show</option>
-                            <option value=""0"">Hide</option>
-                        </select>
-                    </div>
-                </div>
-
                 <div class=""pg-result"">
                     <div id=""pg-2d"" class=""pg-2d"">
                         <img id=""pg-image"" src=""/avatar/MegalodonUwU?size=180"" class=""preview-image"" style=""width: auto; max-width: 100%; max-height: 300px;"">
@@ -756,7 +737,7 @@ public class HomeController : ControllerBase
 
         // Wait for typing to pause; otherwise every partial name becomes a Mojang lookup.
         let updateTimer;
-        ['pg-username', 'pg-size', 'pg-type', 'pg-model', 'pg-priority', 'pg-scale', 'pg-x', 'pg-y', 'pg-yaw', 'pg-pitch', 'pg-hat', 'pg-jacket', 'pg-sleeves', 'pg-pants', 'pg-aa', 'pg-outline', 'pg-shadow'].forEach(id => {
+        ['pg-username', 'pg-size', 'pg-type', 'pg-model', 'pg-priority', 'pg-scale', 'pg-x', 'pg-y', 'pg-yaw', 'pg-pitch', 'pg-hat', 'pg-jacket', 'pg-sleeves', 'pg-pants', 'pg-aa'].forEach(id => {
             document.getElementById(id).addEventListener('input', () => {
                 clearTimeout(updateTimer);
                 updateTimer = setTimeout(updatePlayground, 350);
@@ -818,11 +799,11 @@ public class HomeController : ControllerBase
                 el.parentElement.style.opacity = angled ? '1' : '0.5';
                 if (angled && el.value !== '') params.set(k, el.value);
             });
-            // layer toggles apply to the 3D and styled renders; aa to 3D only; outline and shadow to mini and drops
+            // layer toggles apply to the 3D and styled renders; aa to 3D only
             const styled = type === 'mini' || type === 'drops';
             const enable = {
                 hat: angled || styled, jacket: angled || styled, sleeves: angled || styled, pants: angled || styled,
-                aa: angled, outline: styled, shadow: type === 'drops'
+                aa: angled
             };
             Object.keys(enable).forEach(k => {
                 const el = document.getElementById('pg-' + k);

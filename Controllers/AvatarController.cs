@@ -127,36 +127,11 @@ public class AvatarController : ControllerBase
         return true;
     }
 
-    /// <summary>
-    /// Reads <c>?outline=</c>: off/0/none, on/1 (dark), or a 3 or 6 digit hex colour. Null result means no outline.
-    /// </summary>
-    private bool TryGetOutline(bool defaultOn, out SixLabors.ImageSharp.PixelFormats.Rgba32? color, out string error)
-    {
-        error = ""; color = null;
-        var dark = new Rgba32(0x22, 0x22, 0x22, 255);
-        var raw = Request.Query["outline"].FirstOrDefault()?.TrimStart('#');
-        if (string.IsNullOrEmpty(raw)) { if (defaultOn) color = dark; return true; }
-        switch (raw.ToLowerInvariant())
-        {
-            case "0" or "off" or "false" or "no" or "none": return true;
-            case "1" or "on" or "true" or "yes": color = dark; return true;
-        }
-        if ((raw.Length == 3 || raw.Length == 6) && Rgba32.TryParseHex(raw, out var parsed))
-        {
-            color = parsed;
-            return true;
-        }
-        error = "Invalid outline. Use off, on, or a hex colour like ffffff.";
-        return false;
-    }
-
-    private async Task<IActionResult> RenderStyled(string username, int size, string? model, bool outlineDefault,
-        Func<Image<Rgba32>, int, bool, Tiny3DRenderer.Options, Rgba32?, bool, Image<Rgba32>> render)
+    private async Task<IActionResult> RenderStyled(string username, int size, string? model,
+        Func<Image<Rgba32>, int, bool, Tiny3DRenderer.Options, Image<Rgba32>> render)
     {
         if (!TryGetOptions(out var options, out var optError)) return BadRequest(optError);
-        if (!TryGetOutline(outlineDefault, out var outline, out var outlineError)) return BadRequest(outlineError);
-        var shadow = ParseFlag(Request.Query["shadow"].FirstOrDefault()) ?? true;
-        return await RenderSkin(username, size, model, (img, s, slim) => render(img, s, slim, options, outline, shadow));
+        return await RenderSkin(username, size, model, (img, s, slim) => render(img, s, slim, options));
     }
 
     private const string UsernamePattern = @"^[\p{L}0-9\-_.!$%^&*()\[\]:;]+$";
@@ -330,21 +305,21 @@ public class AvatarController : ControllerBase
 
     [HttpGet("mini/{username}")]
     public Task<IActionResult> GetMini(string username, [FromQuery] int size = 128, [FromQuery] string? model = null) =>
-        RenderStyled(username, size, model, false, (img, s, slim, o, ol, sh) => StyledAvatars.Mini(img, s, slim, o, ol));
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Mini(img, s, slim, o));
 
     [HttpGet("mini/{username}/{size}")]
     [HttpGet("mini/{username}/{size}.png")]
     public Task<IActionResult> GetMiniRoute(string username, int size, [FromQuery] string? model = null) =>
-        RenderStyled(username, size, model, false, (img, s, slim, o, ol, sh) => StyledAvatars.Mini(img, s, slim, o, ol));
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Mini(img, s, slim, o));
 
     [HttpGet("drops/{username}")]
     public Task<IActionResult> GetDrops(string username, [FromQuery] int size = 128, [FromQuery] string? model = null) =>
-        RenderStyled(username, size, model, true, (img, s, slim, o, ol, sh) => StyledAvatars.Drops(img, s, slim, o, ol, sh));
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Drops(img, s, slim, o));
 
     [HttpGet("drops/{username}/{size}")]
     [HttpGet("drops/{username}/{size}.png")]
     public Task<IActionResult> GetDropsRoute(string username, int size, [FromQuery] string? model = null) =>
-        RenderStyled(username, size, model, true, (img, s, slim, o, ol, sh) => StyledAvatars.Drops(img, s, slim, o, ol, sh));
+        RenderStyled(username, size, model, (img, s, slim, o) => StyledAvatars.Drops(img, s, slim, o));
 
     [HttpGet("pfp/{username}")]
     public async Task<IActionResult> GetPfp(string username, [FromQuery] int size = 128)
